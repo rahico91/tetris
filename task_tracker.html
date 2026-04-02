@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0d0d1a;
+      color: #e0e0e0;
+      font-family: 'Courier New', monospace;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    #app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 22px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 24px;
+      text-shadow: 0 0 12px rgba(100,100,255,0.5);
+    }
+
+    /* ── Add form ── */
+    #add-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #111122;
+      border: 2px solid #333;
+      padding: 14px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+
+    #add-form input[type="text"] {
+      flex: 1 1 180px;
+      background: #0d0d1a;
+      border: 1px solid #444;
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      outline: none;
+    }
+    #add-form input[type="text"]:focus { border-color: #5555cc; }
+
+    #add-form select, #add-form input[type="date"] {
+      background: #0d0d1a;
+      border: 1px solid #444;
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 8px;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+    #add-form select:focus, #add-form input[type="date"]:focus { border-color: #5555cc; }
+
+    #add-form button {
+      background: #2a2a5a;
+      border: 2px solid #5555cc;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    #add-form button:hover { background: #3a3a8a; }
+
+    /* ── Filter bar ── */
+    #filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: #111122;
+      border: 1px solid #333;
+      color: #888;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover { border-color: #5555cc; color: #ccc; }
+    .filter-btn.active { background: #2a2a5a; border-color: #5555cc; color: #fff; }
+
+    #sort-select {
+      margin-left: auto;
+      background: #111122;
+      border: 1px solid #333;
+      color: #888;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ── Task list ── */
+    #task-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #111122;
+      border: 1px solid #2a2a3a;
+      padding: 10px 14px;
+      border-radius: 5px;
+      transition: border-color 0.15s;
+    }
+    .task-row:hover { border-color: #444; }
+    .task-row.overdue { border-color: #6b1c1c; background: #1a0d0d; }
+    .task-row.done { opacity: 0.5; }
+
+    .task-title {
+      flex: 1;
+      font-size: 14px;
+      color: #e0e0e0;
+      word-break: break-word;
+    }
+    .task-row.done .task-title { text-decoration: line-through; color: #666; }
+
+    .overdue-tag {
+      font-size: 10px;
+      color: #e05555;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .task-due {
+      font-size: 11px;
+      color: #666;
+      white-space: nowrap;
+    }
+    .task-row.overdue .task-due { color: #e05555; }
+
+    /* priority badge */
+    .badge-priority {
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    .badge-priority.high   { background: #4a1212; color: #e05555; }
+    .badge-priority.medium { background: #3a2a00; color: #c89a00; }
+    .badge-priority.low    { background: #0d2a0d; color: #4caf50; }
+
+    /* status badge — clickable */
+    .badge-status {
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: filter 0.15s;
+      user-select: none;
+    }
+    .badge-status:hover { filter: brightness(1.3); }
+    .badge-status.todo        { background: #1e1e2e; border-color: #555; color: #aaa; }
+    .badge-status.in_progress { background: #1a2a4a; border-color: #4466aa; color: #6699dd; }
+    .badge-status.done        { background: #0d2a0d; border-color: #2e7d2e; color: #4caf50; }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #444;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+    .btn-delete:hover { color: #e05555; }
+
+    #empty-state {
+      text-align: center;
+      color: #444;
+      font-size: 13px;
+      padding: 40px 0;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h1>Task Tracker</h1>
+
+  <form id="add-form">
+    <input type="text" id="input-title" placeholder="Task title..." required>
+    <select id="input-priority">
+      <option value="low">Low</option>
+      <option value="medium" selected>Medium</option>
+      <option value="high">High</option>
+    </select>
+    <input type="date" id="input-due">
+    <button type="submit">+ Add</button>
+  </form>
+
+  <div id="filter-bar">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="todo">Todo</button>
+    <button class="filter-btn" data-filter="in_progress">In Progress</button>
+    <button class="filter-btn" data-filter="done">Done</button>
+    <select id="sort-select">
+      <option value="created">Sort: Created</option>
+      <option value="priority">Sort: Priority</option>
+      <option value="due">Sort: Due Date</option>
+    </select>
+  </div>
+
+  <div id="task-list"></div>
+  <div id="empty-state" class="hidden">No tasks yet. Add one above.</div>
+</div>
+
+<script>
+  // ── Data model (mirrors task_tracker.py) ──────────────────────────────────
+  const Status   = { TODO: 'todo', IN_PROGRESS: 'in_progress', DONE: 'done' };
+  const Priority = { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' };
+  const STATUS_CYCLE = [Status.TODO, Status.IN_PROGRESS, Status.DONE];
+  const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+
+  function createTask(title, priority, due_date) {
+    return {
+      id: crypto.randomUUID(),
+      title,
+      status: Status.TODO,
+      priority,
+      due_date: due_date || null,
+      created: Date.now(),
+    };
+  }
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function isOverdue(task) {
+    return task.due_date && task.due_date < todayStr() && task.status !== Status.DONE;
+  }
+
+  // ── Persistence ───────────────────────────────────────────────────────────
+  function loadTasks() {
+    try { return JSON.parse(localStorage.getItem('tasks')) || []; }
+    catch { return []; }
+  }
+
+  function saveTasks(tasks) {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let tasks  = loadTasks();
+  let filter = 'all';
+  let sort   = 'created';
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function statusLabel(s) {
+    return { todo: 'Todo', in_progress: 'In Progress', done: 'Done' }[s] || s;
+  }
+
+  function render() {
+    let visible = tasks.filter(t =>
+      filter === 'all' || t.status === filter
+    );
+
+    if (sort === 'priority') {
+      visible.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+    } else if (sort === 'due') {
+      visible.sort((a, b) => {
+        if (!a.due_date && !b.due_date) return 0;
+        if (!a.due_date) return 1;
+        if (!b.due_date) return -1;
+        return a.due_date.localeCompare(b.due_date);
+      });
+    } else {
+      visible.sort((a, b) => a.created - b.created);
+    }
+
+    const list = document.getElementById('task-list');
+    const empty = document.getElementById('empty-state');
+
+    if (visible.length === 0) {
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    list.innerHTML = visible.map(task => {
+      const overdue = isOverdue(task);
+      const rowClass = [
+        'task-row',
+        overdue ? 'overdue' : '',
+        task.status === Status.DONE ? 'done' : '',
+      ].filter(Boolean).join(' ');
+
+      const due = task.due_date
+        ? `<span class="task-due">${task.due_date}</span>`
+        : `<span class="task-due">—</span>`;
+
+      const overdueTag = overdue
+        ? `<span class="overdue-tag">overdue</span>`
+        : '';
+
+      return `
+        <div class="${rowClass}" data-id="${task.id}">
+          <span class="badge-priority ${task.priority}">${task.priority}</span>
+          <span class="task-title">${escHtml(task.title)}</span>
+          ${overdueTag}
+          ${due}
+          <span class="badge-status ${task.status}" data-action="cycle" title="Click to advance status">
+            ${statusLabel(task.status)}
+          </span>
+          <button class="btn-delete" data-action="delete" title="Delete task">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Events ────────────────────────────────────────────────────────────────
+  document.getElementById('add-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('input-title').value.trim();
+    if (!title) return;
+    tasks.push(createTask(
+      title,
+      document.getElementById('input-priority').value,
+      document.getElementById('input-due').value || null,
+    ));
+    saveTasks(tasks);
+    render();
+    e.target.reset();
+    document.getElementById('input-priority').value = 'medium';
+    document.getElementById('input-title').focus();
+  });
+
+  document.getElementById('task-list').addEventListener('click', e => {
+    const row = e.target.closest('[data-id]');
+    if (!row) return;
+    const id = row.dataset.id;
+    const action = e.target.dataset.action;
+
+    if (action === 'delete') {
+      tasks = tasks.filter(t => t.id !== id);
+    } else if (action === 'cycle') {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        const idx = STATUS_CYCLE.indexOf(task.status);
+        task.status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+      }
+    }
+    saveTasks(tasks);
+    render();
+  });
+
+  document.getElementById('filter-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    filter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+
+  document.getElementById('sort-select').addEventListener('change', e => {
+    sort = e.target.value;
+    render();
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  render();
+</script>
+</body>
+</html>
