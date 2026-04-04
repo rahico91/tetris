@@ -2,25 +2,33 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Repository Overview
 
-A web-based Tetris game implemented as a single self-contained HTML file (`tetris.html`). No build tools, dependencies, or server required — open directly in any browser.
+This repo contains three independent projects:
 
-## Running the Game
+| File / Folder | Description |
+|---|---|
+| `tetris.html` | Web-based Tetris game (single HTML file) |
+| `task_tracker.html` | Browser-based task tracker UI (single HTML file) |
+| `task_tracker.py` | Python Task dataclass (data model reference) |
+| `pm_tasks/` | Standalone CLI task manager — has its own git repo |
+
+---
+
+## Tetris (`tetris.html`)
+
+Single self-contained HTML file. Open directly in any browser:
 
 ```bash
 open tetris.html
 ```
 
-## Architecture
+### Architecture
+- **CSS** — dark theme, flexbox layout, two side panels flanking a central `<canvas>` board
+- **HTML** — board canvas (300×600px, 10×20 grid at 30px/cell) + two preview canvases (next, hold)
+- **JavaScript** — all game logic, no external libraries
 
-Everything lives in `tetris.html` as a single file with three sections:
-
-- **CSS** (`<style>`) — dark theme layout using flexbox; two side panels flanking a central `<canvas>` board; an absolutely-positioned overlay for start/game-over screens.
-- **HTML** — two `<canvas>` elements for the board (300×600px, 10×20 grid at 30px/cell) plus two smaller preview canvases (next piece, hold piece).
-- **JavaScript** (`<script>`) — all game logic, no external libraries.
-
-### Key constants & data
+### Key constants
 | Name | Purpose |
 |------|---------|
 | `COLS / ROWS / CELL` | Board dimensions (10 × 20 cells, 30 px each) |
@@ -41,9 +49,7 @@ Everything lives in `tetris.html` as a single file with three sections:
 | `spawnPiece()` | Moves `nextPiece` → `piece`, generates new `nextPiece`, detects game over |
 | `hold()` | Swaps active piece with hold slot (once per drop) |
 | `calcGhost()` | Computes ghost piece Y by dropping until collision |
-| `drawCell(ctx, x, y, colorId, alpha)` | Draws one cell with a highlight shine strip |
 | `drawGrid()` | Clears canvas, draws grid lines, locked cells, ghost, active piece |
-| `drawPreview(pCtx, pCanvas, id)` | Renders a tetromino centered in a small preview canvas |
 | `update(time)` | RAF loop — accumulates `dropCounter`, triggers auto-drop or lock |
 | `startGame()` | Resets all state and starts the RAF loop |
 | `endGame()` | Stops the loop, shows game-over overlay |
@@ -52,7 +58,94 @@ Everything lives in `tetris.html` as a single file with three sections:
 ### Game loop
 `requestAnimationFrame` → `update(time)` accumulates delta time into `dropCounter`. When `dropCounter >= dropInterval`, the piece drops one row (or locks if blocked). `dropInterval` starts at 1000 ms and decreases by 90 ms per level (floor 50 ms).
 
+---
+
+## Task Tracker UI (`task_tracker.html`)
+
+Browser-based task manager. Open directly in any browser:
+
+```bash
+open task_tracker.html
+```
+
+Mirrors the `Task` data model in JavaScript. Persists tasks to `localStorage` — survives page refresh.
+
+### Features
+- Add tasks with title, priority (low/medium/high), and optional due date
+- Filter by status (All / Todo / In Progress / Done)
+- Sort by created date, priority, or due date
+- Click status badge to cycle: Todo → In Progress → Done
+- Overdue tasks highlighted in red
+
+### Data model (JS)
+```js
+{ id, title, status, priority, due_date, created }
+```
+
+---
+
+## Task Data Model (`task_tracker.py`)
+
+Python reference model using `dataclasses`. Not directly consumed by the HTML UI — serves as the canonical field/enum definition.
+
+```python
+class Status(str, Enum):   # todo | in_progress | done
+class Priority(str, Enum): # low | medium | high
+
+@dataclass
+class Task:
+    title, status, priority, due_date, id
+```
+
+Run a quick sanity check:
+```bash
+python3 -c "from task_tracker import Task; print(Task('hello'))"
+```
+
+---
+
+## pm-tasks CLI (`pm_tasks/`)
+
+Standalone pip-installable CLI. Has its own git repo at `https://github.com/rahico91/pm_tasks`.
+
+```bash
+cd pm_tasks
+python3 -m pm_tasks --help
+```
+
+### Package layout
+```
+pm_tasks/
+├── pm_tasks/
+│   ├── models.py       # Task dataclass, Status, Priority (P0–P3) enums
+│   ├── storage.py      # load_tasks() / save_tasks() → ~/.pm-tasks/tasks.json
+│   ├── formatting.py   # Rich table + ANSI color output
+│   └── cli.py          # Click commands: add, list, complete, prioritize
+├── tests/
+│   └── test_tasks.py   # 36 pytest tests
+└── pyproject.toml
+```
+
+### Commands
+```bash
+python3 -m pm_tasks add "Fix bug" --priority p0 --project backend
+python3 -m pm_tasks list --project backend --sort-by due
+python3 -m pm_tasks complete "Fix bug"
+python3 -m pm_tasks prioritize "Fix bug" p1
+```
+
+### Run tests
+```bash
+cd pm_tasks && python3 -m pytest tests/ -v
+```
+
+---
+
 ## Git & GitHub
 
-- Remote: `https://github.com/rahico91/tetris` (branch `main`)
-- Commit all meaningful changes with descriptive messages and push to keep GitHub in sync.
+| Repo | Remote | Working dir |
+|------|--------|-------------|
+| Tetris + task tracker | `https://github.com/rahico91/tetris` | `~/Desktop/Claude_code` |
+| pm-tasks CLI | `https://github.com/rahico91/pm_tasks` | `~/Desktop/Claude_code/pm_tasks` |
+
+Commit all meaningful changes with descriptive messages and push to keep GitHub in sync.
